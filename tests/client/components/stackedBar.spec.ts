@@ -323,12 +323,13 @@ describe('StackedBar reserve masks', () => {
     assert.equal(query(m.container, '.lc-bar-tip').style.left, '95%')
     await unhover(query(m.container, '.lc-stacked'))
     assertElementAttribute(m.container, '.lc-bar-tip', 'class', 'lc-tip lc-bar-tip')
-
     const over = await mount(h(HoverHarness, { parts: [part('user', 2000)], max: 1000, reserve: RESERVE }))
     assert.equal(query(over.container, '.lc-reserve-headroom').style.left, '40%')
     assert.equal(query(over.container, '.lc-reserve-headroom').style.width, '5%')
     assert.equal(query(over.container, '.lc-reserve-output').style.left, '45%')
     await over.unmount()
+    await m.update(h(HoverHarness, { parts: [part('user', 100)], max: 1000, reserve: { ...RESERVE, showTrigger: true } }))
+    assert.equal(query(m.container, '.lc-trigger').style.left, '80%')
   })
 
   test('a bound window fraction: true-size masks at the window tail, the trigger as its own line', async () => {

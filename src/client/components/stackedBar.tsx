@@ -86,7 +86,7 @@ export function makeStackedBar(kit: ViewKit): (props: StackedBarProps) => ReactE
         const width = trackPct(piece.from + piece.tokens) - left
         if (width > 0) masks.push({ key: piece.key, label: piece.label, tokens: piece.tokens, left, width })
       }
-      triggerDetached = reserve.threshold < maskStart
+      triggerDetached = reserve.showTrigger === true || reserve.threshold < maskStart
     }
 
     const enterReserve = (key: ReserveMask['key'] | 'trigger') => (): void => {

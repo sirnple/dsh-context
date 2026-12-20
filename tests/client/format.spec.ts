@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { describe, test, afterEach, vi } from 'vitest'
 import { cacheHitPercent, fmt, fmtBytes, fmtDateTime, fmtDuration, fmtShare, fmtTime } from '../../src/client/format'
 import { headlineOf, occupancyPercent } from '../../src/client/headline'
+import { COMPACTION_POLICY_HOOK } from '../../src/client/reserve'
 import { type ContextTimeline, type RequestRecord, type ContextBreakdown, type Snapshot, type TokenUsage } from '../../src/shared/types'
 import { anchoredParts, billedParts, officialParts, partsOf, type PartsPart } from '../../src/client/categories'
 import { createContextSettings } from '../../src/client/settings'
@@ -188,6 +189,19 @@ describe('headlineOf reserve', () => {
     const zero = headlineOf(timeline({ contextWindow: 1_000_000, maxOutputTokens: 0 }), null)
     assert.deepEqual(zero.reserve, { threshold: 800_000, headroom: 65_536, output: 0 })
     assert.equal(headlineOf(timeline({ maxOutputTokens: 256_000 }), null).reserve, undefined)
+  })
+
+  test('an installed compaction policy receives the routed provider and model with the resolved output cap', () => {
+    const seen: unknown[] = []
+    const geometry = { threshold: 320_000, headroom: 614_464, output: 65_536, showTrigger: true }
+    Reflect.set(globalThis, COMPACTION_POLICY_HOOK, { resolve(request: unknown) { seen.push(request); return geometry } })
+    try {
+      const headline = headlineOf(timeline({ contextWindow: 1_000_000, maxOutputTokens: 65_536, provider: 'chatgpt', model: 'gpt-6.3-astra' }), null)
+      assert.deepEqual(headline.reserve, geometry)
+      assert.deepEqual(seen, [{ contextWindow: 1_000_000, maxOutputTokens: 65_536, provider: 'chatgpt', model: 'gpt-6.3-astra' }])
+    } finally {
+      Reflect.deleteProperty(globalThis, COMPACTION_POLICY_HOOK)
+    }
   })
 })
 
